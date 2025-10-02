@@ -1,6 +1,6 @@
 import sys
 import urllib.request
-import teo.wordfreq as wordfreq
+import wordfreq
 
 def my_strip(line: str) -> str:
     return line.replace('\n', ' ').replace('\t', ' ').replace('\r', ' ')
