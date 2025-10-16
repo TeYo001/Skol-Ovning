@@ -10,41 +10,48 @@ class GameGraphics:
         self.win = GraphWin("Cannon game" , 640, 480, autoflush=False)
         self.win.setCoords(-110, -10, 110, 155)
         
-        # draw the terrain
-        # TODO: Draw a line from (-110,0) to (110,0)
+
+        line = Line(Point(-110,0),Point(110,0))
+        line.draw(self.win)
 
         self.draw_cannons = [self.drawCanon(0), self.drawCanon(1)]
         self.draw_scores  = [self.drawScore(0), self.drawScore(1)]
         self.draw_projs   = [None, None]
 
+        for i in range(2):
+            self.draw_cannons[i].draw(self.win)
+            self.draw_scores[i].draw(self.win)
+
+
     def drawCanon(self,playerNr):
-        # draw the cannon
-        # TODO: draw a square with the size of the cannon with the color
-        # and the position of the player with number playerNr.
-        # After the drawing, return the rectangle object.
-        return None
+        halfCannonSize = self.game.getCannonSize()/2
+        playerXpos = self.game.getPlayers()[playerNr].getX()
+
+        cannon = Rectangle(Point(playerXpos-halfCannonSize,0),Point(playerXpos+halfCannonSize,halfCannonSize*2)) 
+        cannon.setFill(self.game.getPlayers()[playerNr].getColor())
+
+        return cannon
 
     def drawScore(self,playerNr):
-        # draw the score
-        # TODO: draw the text "Score: X", where X is the number of points
-        # for player number playerNr. The text should be placed under
-        # the corresponding cannon. After the drawing,
-        # return the text object.
-        return None
+        return Text(Point(self.game.getPlayers()[playerNr].getX(),-4),f"Score: {self.game.getPlayers()[playerNr].getScore()}")
 
     def fire(self, angle, vel):
         player = self.game.getCurrentPlayer()
+        playerIdx= self.game.getCurrentPlayerNumber()
         proj = player.fire(angle, vel)
 
         circle_X = proj.getX()
         circle_Y = proj.getY()
 
-        # TODO: If the circle for the projectile for the current player
-        # is not None, undraw it!
+        if self.draw_projs[playerIdx] is not None:
+            self.draw_projs[playerIdx].undraw()
+        
+        circle = Circle(Point(circle_X,circle_Y),self.game.getBallSize())
+        circle.setFill(player.getColor())
+        self.draw_projs[playerIdx] = circle 
+        
+        self.draw_projs[playerIdx].draw(self.win)
 
-        # draw the projectile (ball/circle)
-        # TODO: Create and draw a new circle with the coordinates of
-        # the projectile.
 
         while proj.isMoving():
             proj.update(1/50)
@@ -60,9 +67,10 @@ class GameGraphics:
         return proj
 
     def updateScore(self,playerNr):
-        # update the score on the screen
-        # TODO: undraw the old text, create and draw a new text
-        pass
+        self.draw_scores[playerNr].undraw()
+        self.draw_scores[playerNr] = Text(Point(self.game.getPlayers()[playerNr].getX(),-4),f"Score: {self.game.getPlayers()[playerNr].getScore()}")
+        self.draw_scores[playerNr].draw(self.win)
+
 
     def play(self):
         while True:
@@ -86,11 +94,23 @@ class GameGraphics:
 
             if distance == 0.0:
                 player.increaseScore()
+                self.explode(self.game.getOtherPlayer(),self.game.getCurrentPlayer())
                 self.updateScore(self.game.getCurrentPlayerNumber())
                 self.game.newRound()
 
             self.game.nextPlayer()
 
+    def explode(self, otherPlayer,currentPlayer):
+        rad = self.game.getCannonSize()
+        while True:
+            if rad >= self.game.getCannonSize()*2:
+                break
+            circle = Circle(Point(otherPlayer.getX(),self.game.getCannonSize()/2),rad)
+            circle.setFill(currentPlayer.getColor())
+            circle.draw(self.win)
+            update(50)
+            circle.undraw()
+            rad +=1
 
 class InputDialog:
     def __init__ (self, angle, vel, wind):
